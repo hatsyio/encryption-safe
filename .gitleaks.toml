@@ -1,0 +1,12 @@
+# Default gitleaks rules, minus local caches and generated output.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Local caches, virtualenvs and generated reports"
+paths = [
+  '''(^|/)\.venv/''',
+  '''(^|/)\.(mypy|ruff|pytest)_cache/''',
+  '''(^|/)reports/''',
+  '''(^|/)__pycache__/''',
+]

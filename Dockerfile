@@ -24,9 +24,21 @@ ENTRYPOINT ["encryption-safe"]
 CMD ["scan", "--domains", "domains.csv", "--out", "reports"]
 
 FROM base AS ci
+ARG TARGETARCH
+# git: gitleaks reads the commit history from the .git directory that compose mounts.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+COPY scripts/install_gitleaks.py /tmp/install_gitleaks.py
+RUN python /tmp/install_gitleaks.py "$TARGETARCH" /usr/local/bin/gitleaks && gitleaks version
+ENV UV_CACHE_DIR=/tmp/uv-cache \
+    HOME=/tmp \
+    GIT_CONFIG_COUNT=1 \
+    GIT_CONFIG_KEY_0=safe.directory \
+    GIT_CONFIG_VALUE_0=/app
 COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-install-project
 COPY . .
-RUN uv sync --frozen && chown -R 10001:10001 /app
-USER 10001
+# The CI container runs as the host user (see docker-compose.yml), so caches must be writable.
+RUN uv sync --frozen && chmod -R a+rwX /app /tmp/uv-cache
 CMD ["sh", "scripts/check.sh"]

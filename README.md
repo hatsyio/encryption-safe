@@ -70,12 +70,23 @@ Run the scan in Docker. The image pins OpenSSL 3.5, which the post-quantum probe
 ## Development
 
 ```sh
-make ci      # the full CI suite in Docker: ruff, ruff format --check, mypy --strict, pytest
-make check   # the same suite on the host through uv (needs OpenSSL >= 3.5 on PATH)
+make ci      # the full CI suite in Docker (see the stages below)
+make check   # the same suite on the host through uv (needs OpenSSL >= 3.5 and gitleaks on PATH)
 make fmt     # auto-fix formatting and lint findings
 ```
 
-GitHub Actions runs `make ci` on every pull request and on every push to `main`.
+The CI suite (`scripts/check.sh`) runs these stages in order:
+
+1. `ruff check` and `ruff format --check`
+2. `mypy --strict`
+3. `pytest`
+4. `uv audit`: known vulnerabilities in the locked dependencies. This uv command is experimental, but the image pins the uv version.
+5. `gitleaks dir`: secrets in the working tree.
+6. `gitleaks git --all`: secrets in the commit history of all branches.
+
+The `ci` image pins gitleaks and verifies its release checksum (`scripts/install_gitleaks.py`). `.gitleaks.toml` excludes local caches and generated reports.
+
+GitHub Actions runs `make ci` on every pull request and on every push to `main`. The checkout fetches the full history, so the history scan covers every commit.
 
 The integration tests (`tests/test_probes_local_tls.py`) start a local `openssl s_server` with certificates that the tests generate. They test the real probes with no internet access.
 
