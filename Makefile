@@ -13,7 +13,7 @@ scan: ## Scan every host in domains.csv; writes reports/report.{csv,html}
 ci: ## Run the full CI suite in Docker (what GitHub Actions runs)
 	docker compose run --rm --build ci
 
-check: ## Run the CI suite on the host through uv (needs OpenSSL >= 3.5 on PATH)
+check: ## Run the CI suite on the host through uv (needs OpenSSL >= 3.5, gitleaks, actionlint)
 	uv run --frozen sh scripts/check.sh
 
 fmt: ## Auto-fix formatting and lint issues

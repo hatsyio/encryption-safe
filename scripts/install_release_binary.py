@@ -40,6 +40,16 @@ RELEASES = {
             "arm64": "e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080",
         },
     ),
+    "actionlint": Release(
+        repo="rhysd/actionlint",
+        version="1.7.12",
+        asset="actionlint_{version}_linux_{arch}.tar.gz",
+        arch_names={"amd64": "amd64", "arm64": "arm64"},
+        sha256={
+            "amd64": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8",
+            "arm64": "325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6",
+        },
+    ),
 }
 
 
