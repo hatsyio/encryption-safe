@@ -1,0 +1,19 @@
+services:
+  scanner:
+    build:
+      context: .
+      target: runtime
+    env_file:
+      - path: .env
+        required: false
+    # Write reports as the host user so the bind-mounted directory stays writable on Linux.
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    volumes:
+      - ./domains.csv:/app/domains.csv:ro
+      - ./reports:/app/reports
+
+  ci:
+    profiles: ["ci"]
+    build:
+      context: .
+      target: ci
