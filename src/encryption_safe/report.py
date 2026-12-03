@@ -148,7 +148,8 @@ _PAGE = """<!DOCTYPE html>
 <body>
 <h1>How Spanish public services prove their identity over TLS</h1>
 <p class="meta">{count} hosts &middot; generated {generated} &middot;
-hover a cell for the reason</p>
+hover a cell for the reason &middot; <a href="report.csv">download CSV</a> &middot;
+<a href="https://github.com/hatsyio/encryption-safe#how-to-read-the-colors">methodology</a></p>
 <div>{summary}</div>
 <table>
 <thead><tr><th>Organization</th><th>Host</th><th>Overall</th>{head_cells}</tr></thead>

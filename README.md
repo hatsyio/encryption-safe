@@ -58,6 +58,18 @@ Run the scan in Docker. The image pins OpenSSL 3.5, which the post-quantum probe
 - **CAA:** CAA limits which CAs can issue a certificate for the name. This reduces the risk of a certificate issued to the wrong party.
 - **TLS 1.0/1.1:** these versions allow downgrade attacks and use weak handshake signatures.
 
+## Published report
+
+The report is published on GitHub Pages: <https://hatsyio.github.io/encryption-safe/>. The CSV is at [`report.csv`](https://hatsyio.github.io/encryption-safe/report.csv).
+
+The `Publish report` workflow (`.github/workflows/pages.yml`) runs `make scan` and deploys `report.html` as the site index. It runs:
+
+- every day at 06:00 UTC,
+- after every push to `main`,
+- on demand: `gh workflow run "Publish report"`.
+
+The published scan runs from GitHub-hosted runners, which use cloud IP addresses. Bot protection blocks cloud IP addresses more often than home connections, so the published report can show more grey cells than a local `make scan`.
+
 ## Configuration
 
 | Variable | Default | Effect |

@@ -30,6 +30,7 @@ def test_html_escapes_untrusted_text() -> None:
     assert "&lt;script&gt;" in html
     assert '"><img>' not in html
     assert "2026-12-03 00:00 UTC" in html
+    assert 'href="report.csv"' in html  # sits next to report.html locally and on GitHub Pages
 
 
 def test_csv_has_one_row_per_host_and_all_checks(tmp_path: Path) -> None:
