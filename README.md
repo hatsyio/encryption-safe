@@ -96,7 +96,7 @@ The CI suite (`scripts/check.sh`) runs these stages in order:
 5. `gitleaks dir`: secrets in the working tree.
 6. `gitleaks git --all`: secrets in the commit history of all branches.
 
-The `ci` image pins gitleaks and verifies its release checksum (`scripts/install_gitleaks.py`). `.gitleaks.toml` excludes local caches and generated reports.
+The `ci` image pins gitleaks and verifies its release checksum (`scripts/install_release_binary.py`). `.gitleaks.toml` excludes local caches and generated reports.
 
 GitHub Actions runs `make ci` on every pull request and on every push to `main`. The checkout fetches the full history, so the history scan covers every commit.
 

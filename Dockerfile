@@ -29,8 +29,9 @@ ARG TARGETARCH
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/*
-COPY scripts/install_gitleaks.py /tmp/install_gitleaks.py
-RUN python /tmp/install_gitleaks.py "$TARGETARCH" /usr/local/bin/gitleaks && gitleaks version
+COPY scripts/install_release_binary.py /tmp/install_release_binary.py
+RUN python /tmp/install_release_binary.py gitleaks "$TARGETARCH" /usr/local/bin \
+    && gitleaks version
 ENV UV_CACHE_DIR=/tmp/uv-cache \
     HOME=/tmp \
     GIT_CONFIG_COUNT=1 \
