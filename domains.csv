@@ -1,0 +1,41 @@
+sector,organization,host,source
+Banking,BBVA,www.bbva.es,manual seed v1
+Banking,CaixaBank,www.caixabank.es,manual seed v1
+Banking,Banco Santander,www.bancosantander.es,manual seed v1
+Banking,Banco Sabadell,www.bancsabadell.com,manual seed v1
+Banking,Bankinter,www.bankinter.com,manual seed v1
+Banking,Unicaja,www.unicajabanco.es,manual seed v1
+Banking,Ibercaja,www.ibercaja.es,manual seed v1
+Banking,Kutxabank,portal.kutxabank.es,manual seed v1
+Banking,Abanca,www.abanca.com,manual seed v1
+Banking,Cajamar,www.cajamar.es,manual seed v1
+Banking,Openbank,www.openbank.es,manual seed v1
+Banking,ING España,www.ing.es,manual seed v1
+Banking,EVO Banco,www.evobanco.com,manual seed v1
+Banking,Deutsche Bank España,www.deutsche-bank.es,manual seed v1
+Energy,Iberdrola,www.iberdrola.es,manual seed v1
+Energy,Endesa,www.endesa.com,manual seed v1
+Energy,Naturgy,www.naturgy.es,manual seed v1
+Energy,Repsol,www.repsol.es,manual seed v1
+Energy,TotalEnergies España,www.totalenergies.es,manual seed v1
+Energy,Holaluz,www.holaluz.com,manual seed v1
+Energy,EDP España,www.edpenergia.es,manual seed v1
+Energy,Octopus Energy España,octopusenergy.es,manual seed v1
+Water,Canal de Isabel II,www.canaldeisabelsegunda.es,manual seed v1
+Water,Aigües de Barcelona,www.aiguesdebarcelona.cat,manual seed v1
+Water,EMASESA,www.emasesa.com,manual seed v1
+Water,Global Omnium,www.globalomnium.com,manual seed v1
+Telecom,Movistar,www.movistar.es,manual seed v1
+Telecom,Orange España,www.orange.es,manual seed v1
+Telecom,Vodafone España,www.vodafone.es,manual seed v1
+Telecom,Yoigo,www.yoigo.com,manual seed v1
+Telecom,Digi,www.digimobil.es,manual seed v1
+Government,Agencia Tributaria,sede.agenciatributaria.gob.es,manual seed v1
+Government,Seguridad Social,sede.seg-social.gob.es,manual seed v1
+Government,Cl@ve,clave.gob.es,manual seed v1
+Government,DGT,sede.dgt.gob.es,manual seed v1
+Government,SEPE,sede.sepe.gob.es,manual seed v1
+Government,Punto de Acceso General,administracion.gob.es,manual seed v1
+Government,Carpeta Ciudadana,carpetaciudadana.gob.es,manual seed v1
+Government,Banco de España,www.bde.es,manual seed v1
+Government,FNMT,www.sede.fnmt.gob.es,manual seed v1
