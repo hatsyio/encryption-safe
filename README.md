@@ -83,21 +83,22 @@ The published scan runs from GitHub-hosted runners, which use cloud IP addresses
 
 ```sh
 make ci      # the full CI suite in Docker (see the stages below)
-make check   # the same suite on the host through uv (needs OpenSSL >= 3.5, gitleaks and actionlint on PATH)
+make check   # the same suite on the host through uv (needs OpenSSL >= 3.5, gitleaks, actionlint and shellcheck on PATH)
 make fmt     # auto-fix formatting and lint findings
 ```
 
 The CI suite (`scripts/check.sh`) runs these stages in order:
 
 1. `ruff check` and `ruff format --check`
-2. `actionlint`: syntax, expressions and permissions in `.github/workflows/`.
-3. `mypy --strict`
-4. `pytest`
-5. `uv audit`: known vulnerabilities in the locked dependencies. This uv command is experimental, but the image pins the uv version.
-6. `gitleaks dir`: secrets in the working tree.
-7. `gitleaks git --all`: secrets in the commit history of all branches.
+2. `shellcheck` on `scripts/*.sh`.
+3. `actionlint`: syntax, expressions and permissions in `.github/workflows/`. actionlint also runs ShellCheck on the shell code in `run:` steps.
+4. `mypy --strict`
+5. `pytest`
+6. `uv audit`: known vulnerabilities in the locked dependencies. This uv command is experimental, but the image pins the uv version.
+7. `gitleaks dir`: secrets in the working tree.
+8. `gitleaks git --all`: secrets in the commit history of all branches.
 
-The `ci` image pins gitleaks and actionlint and verifies their release checksums (`scripts/install_release_binary.py`). `.gitleaks.toml` excludes local caches and generated reports.
+The `ci` image pins gitleaks, actionlint and ShellCheck and verifies their release checksums (`scripts/install_release_binary.py`). `.gitleaks.toml` excludes local caches and generated reports.
 
 GitHub Actions runs `make ci` on every pull request and on every push to `main`. The checkout fetches the full history, so the history scan covers every commit.
 
