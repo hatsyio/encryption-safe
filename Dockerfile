@@ -32,7 +32,8 @@ RUN apt-get update \
 COPY scripts/install_release_binary.py /tmp/install_release_binary.py
 RUN python /tmp/install_release_binary.py gitleaks "$TARGETARCH" /usr/local/bin \
     && python /tmp/install_release_binary.py actionlint "$TARGETARCH" /usr/local/bin \
-    && gitleaks version && actionlint -version
+    && python /tmp/install_release_binary.py shellcheck "$TARGETARCH" /usr/local/bin \
+    && gitleaks version && actionlint -version && shellcheck --version
 ENV UV_CACHE_DIR=/tmp/uv-cache \
     HOME=/tmp \
     GIT_CONFIG_COUNT=1 \
