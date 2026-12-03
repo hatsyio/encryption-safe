@@ -36,20 +36,20 @@ Run the scan in Docker. The image pins OpenSSL 3.5, which the post-quantum probe
 | Check | Red | Yellow | Green |
 |---|---|---|---|
 | **Certificate chain** | Standard validation rejects it: expired, untrusted, self-signed or wrong hostname | Incomplete: the server omits its intermediate (desktop browsers usually recover; apps and strict clients fail) | Validates against public roots and the hostname matches |
-| **Certificate key** | RSA < 2048, EC < 256, or a SHA-1/MD5 signature | RSA-2048 (minimum; NIST deprecates it after 2030) | RSA ≥ 3072, ECDSA P-256 or higher, EdDSA |
+| **Certificate key** (weakest certificate in the chain: leaf, intermediates, root) | RSA < 2048, EC < 256, or a SHA-1/MD5 signature on a non-root certificate | RSA-2048, ECDSA P-256 or EdDSA: below the CNSA baseline | RSA ≥ 3072, ECDSA P-384/P-521, or ML-DSA/SLH-DSA |
 | **TLS versions** | Accepts TLS 1.0 or 1.1 | TLS 1.2 is the highest version | TLS 1.3 available, no legacy versions |
 | **HTTPS + HSTS** | Serves content (2xx) over `http://` | No HSTS, or `max-age` under one year | HSTS for one year or more |
 | **CAA record** | — | None: any CA can issue for the name | Present: limits which CAs can issue |
 | **PQ authentication*** | — | Classical chain (today: every site) | ML-DSA / SLH-DSA in the whole chain |
-| **PQ key exchange*** | — | Classical only | Hybrid ML-KEM (for example `X25519MLKEM768`) |
+| **PQ key exchange** | — | Classical only | Hybrid ML-KEM per RFC 10024 (`X25519MLKEM768`, `SecP256r1MLKEM768` or `SecP384r1MLKEM1024`) |
 
 **Grey** means that the tool could not measure the check. Each grey cell shows the reason, for example a timeout, or bot protection that answered HTTP 401, 403, 429 or 503 without an HSTS header. Other error statuses, such as 404, are real answers from the server, so the tool counts a missing header as missing. Bot protection blocks some hosts. The tool always identifies itself honestly and never imitates a browser to get past that protection.
 
 **Overall color:** red if any counted check is red, otherwise grey if any counted check is grey, otherwise green if all counted checks are green, otherwise yellow.
 
-\* **The post-quantum columns do not count toward the overall color.**
-- Public CAs do not issue ML-DSA certificates yet, so no site can have post-quantum authentication today. If this column counted, every site would be red, and the list would not tell the sites apart. The column changes when the ecosystem moves.
-- Post-quantum key exchange protects confidentiality against "harvest now, decrypt later", not identity. The report shows it next to the other checks for context.
+\* **Post-quantum authentication does not count toward the overall color.** Public CAs do not issue ML-DSA certificates yet, so no site can have post-quantum authentication today. If this column counted, every site would be red, and the list would not tell the sites apart. The column changes when the ecosystem moves.
+
+Post-quantum key exchange counts since 2026-12-03 (see [Decisions](#decisions)). It protects confidentiality against "harvest now, decrypt later", not identity, but the NSA advisory makes it the first TLS action.
 
 ### Why these checks resist impersonation
 
@@ -69,6 +69,29 @@ The `Publish report` workflow (`.github/workflows/pages.yml`) runs `make scan` a
 - on demand: `gh workflow run "Publish report"`.
 
 The published scan runs from GitHub-hosted runners, which use cloud IP addresses. Bot protection blocks cloud IP addresses more often than home connections, so the published report can show more grey cells than a local `make scan`.
+
+## Decisions
+
+### 2026-12-03: CNSA baseline for keys, PQ key exchange counts
+
+**Context.** NSA Cybersecurity Advisory PP-26-4956, ["Immediate Actions to Push Toward Post-Quantum"](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF) (December 2026, v1.0), with the [press release of 2026-12-02](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/). The advisory asks organizations to:
+
+- inventory "elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA" (§1)
+- use "RSA 3K or P-384 as the base size for roots", with "2K … for legacy support" (§3)
+- move TLS to 1.3 with PQC enabled, and use hybrid key exchange "according to IETF RFC 10024" (§2)
+
+The advisory targets US National Security Systems. It does not state that any algorithm is broken.
+
+**Decision.**
+
+1. Rate the certificate key on the weakest certificate in the chain, against the CNSA baseline: green needs RSA ≥ 3072, P-384/P-521 or a PQ key. RSA-2048, P-256 and EdDSA are yellow.
+2. PQ key exchange counts toward the overall color.
+3. PQ authentication stays informational: it is still not available in the public web PKI.
+
+**Not adopted.**
+
+- SHA-384 signatures (CNSA 1.0): the web PKI uses SHA-256 almost everywhere, and the advisory does not flag it.
+- Strict CNSA 2.0 parameters (`SecP384r1MLKEM1024`, ML-DSA-87): these apply to National Security Systems, not to public services. The report still shows the negotiated group.
 
 ## Configuration
 

@@ -158,13 +158,15 @@ hover a cell for the reason &middot; <a href="report.csv">download CSV</a> &midd
 </tbody>
 </table>
 <section class="legend">
-<p><strong>Overall</strong> counts only what the site operator controls today: a valid certificate
-chain, a strong certificate key, modern TLS versions, enforced HTTPS with HSTS, and a CAA record.
-Red if any of these is bad, grey if one could not be measured, green if all are good, yellow
-otherwise.</p>
-<p><strong>*</strong> Post-quantum columns are shown for tracking and excluded from the overall
-color. Public CAs do not issue ML-DSA certificates yet, so no site can have post-quantum
-authentication today. Post-quantum key exchange protects confidentiality, not identity.</p>
+<p><strong>Overall</strong> counts what the site operator can act on today: a valid certificate
+chain, the weakest key in that chain, modern TLS versions, enforced HTTPS with HSTS, a CAA record,
+and post-quantum key exchange. Red if any of these is bad, grey if one could not be measured,
+green if all are good, yellow otherwise.</p>
+<p><strong>Key baseline</strong> (since 2026-12-03): green needs every certificate in the chain at
+RSA 3072, P-384 or stronger, following NSA advisory PP-26-4956 "Immediate Actions to Push Toward
+Post-Quantum" (December 2026). RSA-2048, P-256 and EdDSA are yellow.</p>
+<p><strong>*</strong> Post-quantum authentication is shown for tracking and excluded from the
+overall color. Public CAs do not issue ML-DSA certificates yet, so no site can have it today.</p>
 <p>Scope: only what any visitor can observe from outside. Back-end systems, payment networks and
 customer login methods are not measured.</p>
 </section>

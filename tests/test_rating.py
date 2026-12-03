@@ -21,13 +21,18 @@ LEAF = CertInfo(
     subject="CN=www.example.es",
     issuer="CN=Example CA",
     key_type="EC",
-    key_bits=256,
+    key_bits=384,
     signature_hash="sha256",
     signature_algorithm_oid="1.2.840.10045.4.3.2",
     not_after=datetime(2027, 1, 1, tzinfo=UTC),
     post_quantum=False,
 )
-ROOT = replace(LEAF, subject="CN=Example CA", key_type="RSA", key_bits=4096)
+INTERMEDIATE = replace(
+    LEAF, subject="CN=Example CA", issuer="CN=Example Root", key_type="RSA", key_bits=3072
+)
+ROOT = replace(
+    LEAF, subject="CN=Example Root", issuer="CN=Example Root", key_type="RSA", key_bits=4096
+)
 
 
 def chain(*certs: CertInfo, verified: bool = True) -> ChainObservation:
@@ -69,15 +74,50 @@ def test_leaf_only_chain_with_unknown_issuer_is_incomplete_not_invalid() -> None
         ("RSA", 2048, "sha256", Color.YELLOW),
         ("RSA", 3072, "sha256", Color.GREEN),
         ("RSA", 4096, "sha1", Color.RED),
-        ("EC", 256, "sha256", Color.GREEN),
+        # CNSA baseline (NSA advisory 2026-12-02): P-256 and EdDSA are below it.
         ("EC", 224, "sha256", Color.RED),
-        ("Ed25519", 256, None, Color.GREEN),
+        ("EC", 256, "sha256", Color.YELLOW),
+        ("EC", 384, "sha384", Color.GREEN),
+        ("EC", 521, "sha512", Color.GREEN),
+        ("Ed25519", 256, None, Color.YELLOW),
+        ("Ed448", 456, None, Color.YELLOW),
+        ("ML-DSA-65", None, None, Color.GREEN),
         ("other", None, "sha256", Color.YELLOW),
     ],
 )
 def test_key_strength(key_type: str, bits: int | None, sig_hash: str | None, color: Color) -> None:
-    leaf = replace(LEAF, key_type=key_type, key_bits=bits, signature_hash=sig_hash)
+    leaf = replace(
+        LEAF,
+        key_type=key_type,
+        key_bits=bits,
+        signature_hash=sig_hash,
+        post_quantum=key_type.startswith("ML-DSA"),
+    )
     assert rating.rate_key(chain(leaf)).color is color
+
+
+def test_strong_chain_is_green_and_shows_leaf_only() -> None:
+    result = rating.rate_key(chain(LEAF, INTERMEDIATE, ROOT))
+    assert (result.color, result.summary) == (Color.GREEN, "EC-384")
+
+
+def test_weakest_certificate_in_chain_sets_the_color() -> None:
+    weak_root = replace(ROOT, key_bits=2048)
+    result = rating.rate_key(chain(LEAF, INTERMEDIATE, weak_root))
+    assert result.color is Color.YELLOW
+    assert result.summary == "EC-384 · root RSA-2048"
+    assert "(root)" in result.detail
+    weak_intermediate = replace(INTERMEDIATE, key_type="EC", key_bits=256)
+    summary = rating.rate_key(chain(LEAF, weak_intermediate, ROOT)).summary
+    assert summary == "EC-384 · intermediate EC-256"
+
+
+def test_weak_hash_on_intermediate_is_red_but_ignored_on_self_signed_root() -> None:
+    sha1_intermediate = replace(INTERMEDIATE, signature_hash="sha1")
+    assert rating.rate_key(chain(LEAF, sha1_intermediate, ROOT)).color is Color.RED
+    # Clients never verify a root's self-signature, so SHA-1 there is harmless.
+    sha1_root = replace(ROOT, signature_hash="sha1")
+    assert rating.rate_key(chain(LEAF, INTERMEDIATE, sha1_root)).color is Color.GREEN
 
 
 @pytest.mark.parametrize(
@@ -148,11 +188,10 @@ def result(check: Check, color: Color) -> CheckResult:
         ({Check.CERTIFICATE: Color.GREEN, Check.KEY: Color.YELLOW}, Color.YELLOW),
         ({Check.CERTIFICATE: Color.GREY, Check.KEY: Color.YELLOW}, Color.GREY),
         ({Check.CERTIFICATE: Color.GREY, Check.KEY: Color.RED}, Color.RED),
-        # Post-quantum columns never change the overall color.
-        (
-            {Check.CERTIFICATE: Color.GREEN, Check.PQ_AUTH: Color.YELLOW, Check.PQ_KEX: Color.RED},
-            Color.GREEN,
-        ),
+        # PQ authentication never changes the overall color (no public CA issues ML-DSA yet).
+        ({Check.CERTIFICATE: Color.GREEN, Check.PQ_AUTH: Color.YELLOW}, Color.GREEN),
+        # PQ key exchange counts since the NSA advisory of 2026-12-02.
+        ({Check.CERTIFICATE: Color.GREEN, Check.PQ_KEX: Color.YELLOW}, Color.YELLOW),
     ],
 )
 def test_overall(colors: dict[Check, Color], expected: Color) -> None:
