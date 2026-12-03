@@ -1,7 +1,8 @@
 """Traffic-light rules. Pure functions: observation in, colored check result out.
 
-The overall color counts only checks the site operator controls today. Post-quantum
-authentication and key exchange are reported but excluded (see README, "How to read the colors").
+The overall color counts the checks a site operator can act on today, including post-quantum
+key exchange. Post-quantum authentication is reported but excluded: public CAs do not issue
+ML-DSA certificates yet (see README, "How to read the colors" and "Decisions").
 """
 
 from collections.abc import Iterable
@@ -11,6 +12,7 @@ from enum import StrEnum
 from encryption_safe.errors import ProbeError
 from encryption_safe.observations import (
     CaaObservation,
+    CertInfo,
     ChainObservation,
     HttpsObservation,
     PqKexObservation,
@@ -49,7 +51,8 @@ CHECK_LABELS = {
     Check.PQ_KEX: "PQ key exchange",
 }
 
-INFORMATIONAL_CHECKS = frozenset({Check.PQ_AUTH, Check.PQ_KEX})
+INFORMATIONAL_CHECKS = frozenset({Check.PQ_AUTH})
+_SEVERITY = {Color.RED: 0, Color.GREY: 1, Color.YELLOW: 2, Color.GREEN: 3}
 
 
 @dataclass(frozen=True)
@@ -94,41 +97,73 @@ def rate_certificate(obs: ChainObservation) -> CheckResult:
 
 
 def rate_key(obs: ChainObservation) -> CheckResult:
-    leaf = obs.leaf
-    label = f"{leaf.key_type}-{leaf.key_bits}" if leaf.key_bits else leaf.key_type
-    weak_hash = leaf.signature_hash if leaf.signature_hash in _WEAK_HASHES else None
-    if weak_hash is not None:
-        return CheckResult(
-            Check.KEY,
-            Color.RED,
-            f"{label}, {weak_hash.upper()}",
-            "The certificate signature uses a broken hash; a forged certificate is feasible.",
-        )
-    if leaf.post_quantum:
-        return CheckResult(Check.KEY, Color.GREEN, label, "Post-quantum signature key.")
-    bits = leaf.key_bits or 0
-    match leaf.key_type:
-        case "RSA" if bits < 2048:
-            return CheckResult(
-                Check.KEY, Color.RED, label, "RSA below 2048 bits is breakable today."
-            )
-        case "RSA" if bits < 3072:
+    """Rate the weakest key in the whole chain (leaf, intermediates, root) on the CNSA baseline.
+
+    A forger needs to break only one key in the chain, so the weakest one sets the color.
+    """
+    leaf_label = _key_label(obs.leaf)
+    for index, cert in enumerate(obs.chain):
+        if cert.subject != cert.issuer and cert.signature_hash in _WEAK_HASHES:
+            role = _chain_role(index, cert)
             return CheckResult(
                 Check.KEY,
-                Color.YELLOW,
-                label,
-                "RSA-2048 is the minimum (112-bit security); NIST deprecates it after 2030.",
+                Color.RED,
+                f"{leaf_label}, {(cert.signature_hash or '').upper()} ({role})",
+                f"The {role} certificate is signed with a broken hash; a forged certificate is "
+                "feasible.",
+            )
+
+    grades = [(_grade_key(cert), index, cert) for index, cert in enumerate(obs.chain)]
+    (color, reason), index, weakest = min(grades, key=lambda g: (_SEVERITY[g[0][0]], g[1]))
+    role = _chain_role(index, weakest)
+    summary = leaf_label if index == 0 else f"{leaf_label} · {role} {_key_label(weakest)}"
+    return CheckResult(
+        Check.KEY,
+        color,
+        summary,
+        f"Weakest key in the chain: {_key_label(weakest)} ({role}). {reason}",
+    )
+
+
+def _grade_key(cert: CertInfo) -> tuple[Color, str]:
+    if cert.post_quantum:
+        return Color.GREEN, "Post-quantum signature key."
+    bits = cert.key_bits or 0
+    match cert.key_type:
+        case "RSA" if bits < 2048:
+            return Color.RED, "RSA below 2048 bits is breakable today."
+        case "RSA" if bits < 3072:
+            return Color.YELLOW, (
+                "RSA-2048 is legacy only: the CNSA baseline is RSA 3072 or P-384 "
+                "(NSA advisory, 2026-12-02)."
             )
         case "RSA":
-            return CheckResult(Check.KEY, Color.GREEN, label, "RSA of 3072 bits or more.")
+            return Color.GREEN, "RSA of 3072 bits or more meets the CNSA baseline."
         case "EC" if bits < 256:
-            return CheckResult(Check.KEY, Color.RED, label, "Elliptic curve below 256 bits.")
-        case "EC" | "Ed25519" | "Ed448":
-            return CheckResult(Check.KEY, Color.GREEN, label, "Strong elliptic-curve key.")
-        case _:
-            return CheckResult(
-                Check.KEY, Color.YELLOW, label, "Unrecognised key algorithm; review by hand."
+            return Color.RED, "Elliptic curve below 256 bits."
+        case "EC" if bits < 384:
+            return Color.YELLOW, (
+                "P-256 is below the CNSA baseline of P-384; the NSA advisory of 2026-12-02 "
+                "flags curves other than P-384 and P-521."
             )
+        case "EC":
+            return Color.GREEN, "P-384 or P-521 meets the CNSA baseline."
+        case "Ed25519" | "Ed448":
+            return Color.YELLOW, (
+                "EdDSA is not approved in CNSA; the NSA advisory of 2026-12-02 flags it."
+            )
+        case _:
+            return Color.YELLOW, "Unrecognised key algorithm; review by hand."
+
+
+def _key_label(cert: CertInfo) -> str:
+    return f"{cert.key_type}-{cert.key_bits}" if cert.key_bits else cert.key_type
+
+
+def _chain_role(index: int, cert: CertInfo) -> str:
+    if index == 0:
+        return "leaf"
+    return "root" if cert.subject == cert.issuer else "intermediate"
 
 
 def rate_protocols(obs: ProtocolObservation) -> CheckResult:
@@ -243,7 +278,8 @@ def rate_pq_kex(obs: PqKexObservation) -> CheckResult:
             Check.PQ_KEX,
             Color.YELLOW,
             "classical only",
-            "Recorded traffic could be decrypted later by a quantum computer.",
+            "Only classical key exchange: recorded traffic could be decrypted later. The NSA "
+            "advisory of 2026-12-02 endorses hybrid ML-KEM (RFC 10024) for TLS.",
         )
     return CheckResult(
         Check.PQ_KEX,
